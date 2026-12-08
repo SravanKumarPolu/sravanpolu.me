@@ -41,7 +41,7 @@ const Footer: React.FC = () => {
               />
               <div>
                 <p className="font-semibold text-white">Sravan Kumar Polu</p>
-                <p className="text-cyan-400/90 text-sm">Freelance Full-Stack Developer (MERN + DevOps) | React.js | Next.js | TypeScript | Node.js | Express.js | Python | MongoDB | PostgreSQL | AWS | Docker </p>
+                <p className="text-cyan-400/90 text-sm">Full-Stack Engineer · React · TypeScript · Node.js · Cloud &amp; DevOps</p>
               </div>
             </div>
           </div>

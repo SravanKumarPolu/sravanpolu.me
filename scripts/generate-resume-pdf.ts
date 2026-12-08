@@ -62,9 +62,9 @@ async function main(): Promise<void> {
     await page.evaluateHandle("document.fonts.ready");
     await page.pdf({
       path: outputPdf,
-      format: "letter",
+      format: "a4",
       printBackground: true,
-      margin: { top: "0.567in", right: "0.73in", bottom: "0.5in", left: "0.73in" },
+      preferCSSPageSize: true,
     });
   } finally {
     await browser.close();

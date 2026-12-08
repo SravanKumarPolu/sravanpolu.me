@@ -76,12 +76,12 @@ const Hero: React.FC = () => {
               </h1>
 
               <p className="text-lg sm:text-xl text-cyan-400/90 font-medium mb-3">
-                Freelance Full-Stack Developer (MERN + DevOps) | React.js | Next.js | TypeScript | Node.js | Express.js | Python | MongoDB | PostgreSQL | AWS | Docker
+                Full-Stack Engineer · React · TypeScript · Node.js · Cloud &amp; DevOps
               </p>
 
               <p className="text-base sm:text-lg text-neutral-300 mb-4 max-w-xl leading-relaxed">
-                I build production React and Next.js apps end-to-end — UI, APIs, and deployment
-                on Vercel and Netlify.
+                I build and improve web products end to end — from responsive interfaces and
+                reliable APIs to automated tests, cloud deployments and operational recovery.
               </p>
               <p className="text-sm text-neutral-300 mb-6 max-w-xl leading-relaxed">
                 Flagship projects:{" "}
@@ -204,15 +204,15 @@ const Hero: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden />
               <span className="text-neutral-300 font-medium">Latest build:</span>
               <a
-                href="https://skr-e-commerce.netlify.app/"
+                href="https://novakart.xyz"
                 className="font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 decoration-cyan-500/40"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                SKR E-Commerce
+                NovaCart
               </a>
               <span className="px-2.5 py-1 rounded-full text-xs font-semibold border border-emerald-500/30 text-emerald-300 bg-emerald-500/10">
-                Full-Stack MERN
+                Full-Stack · Cloud Engineering
               </span>
             </div>
           </motion.div>

@@ -35,39 +35,40 @@ export const SITE_URL = "https://sravanpolu.com";
 export const HOME_CANONICAL_URL = `${SITE_URL}/`;
 
 /** Homepage <title> — also used verbatim for og:title and twitter:title. */
-export const SITE_TITLE = "Sravan Kumar Polu | React & Next.js Full-Stack Developer";
+export const SITE_TITLE =
+  "Sravan Kumar Polu | Full-Stack Engineer | React, TypeScript, Node.js";
 
 /** Homepage meta description (search snippets). */
 export const META_DESCRIPTION =
-  "Frontend / Full-Stack developer building production React, Next.js and TypeScript applications — available for freelance, contract and full-time opportunities.";
+  "Full-Stack Engineer specializing in React, TypeScript, Node.js and practical Cloud/DevOps. Freelance and contract software delivery since 2022.";
 
 /** Shorter variant used for og:description and twitter:description. */
 export const OG_DESCRIPTION =
-  "Frontend / Full-Stack developer — production React, Next.js and TypeScript apps. Available for freelance, contract and full-time opportunities.";
+  "Full-Stack Engineer — React, TypeScript, Node.js and hands-on Cloud/DevOps project experience.";
 
 /** JSON-LD Person.description (third-person phrasing). */
 export const PERSON_JSONLD_DESCRIPTION =
-  "Full-stack developer building production React, Next.js and TypeScript applications — UI, APIs and deployment";
+  "Full-Stack Engineer building React, TypeScript and Node.js products, with practical cloud deployment and DevOps project experience.";
 
 /** JSON-LD WebSite node. */
 export const WEBSITE_NAME = "Sravan Kumar Polu — Portfolio";
 export const WEBSITE_JSONLD_DESCRIPTION =
-  "Portfolio of Sravan Kumar Polu, React and Next.js full-stack developer — freelance, contract and full-time.";
+  "Portfolio of Sravan Kumar Polu, Full-Stack Engineer focused on React, TypeScript, Node.js and practical Cloud/DevOps work.";
 
 /** JSON-LD ProfilePage node name. */
-export const PROFILE_PAGE_NAME = "Sravan Kumar Polu — React & Next.js Full-Stack Developer";
+export const PROFILE_PAGE_NAME = "Sravan Kumar Polu — Full-Stack Engineer";
 
 /** PWA manifest (public/manifest.json). */
-export const MANIFEST_NAME = "Sravan Kumar Polu - React & Next.js Full-Stack Developer";
+export const MANIFEST_NAME = "Sravan Kumar Polu - Full-Stack Engineer";
 export const MANIFEST_DESCRIPTION =
-  "Portfolio of a frontend / full-stack developer building production React, Next.js and TypeScript applications.";
+  "Portfolio of a Full-Stack Engineer working with React, TypeScript, Node.js and practical Cloud/DevOps projects.";
 
 /** Social share image (1200×630 JPEG in public/). */
 export const OG_IMAGE_PATH = "/og-image.jpg";
 export const OG_IMAGE_URL = `${SITE_URL}${OG_IMAGE_PATH}`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export const OG_IMAGE_ALT = "Sravan Kumar Polu - React & Next.js Full-Stack Developer";
+export const OG_IMAGE_ALT = "Sravan Kumar Polu - Full-Stack Engineer";
 
 /** Open Graph card type / site name / locale (public/index.html og: tags). */
 export const OG_TYPE = "website";

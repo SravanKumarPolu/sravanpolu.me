@@ -25,6 +25,7 @@ import linkedIn from "../assets/icons/linkedIn.svg";
 import netflixImg from "../assets/images/NetFlixDemo.webp";
 import nextjs from "../assets/icons/nextjs.svg";
 import nikeImg from "../assets/images/NikeDemo.webp";
+import novaCartCover from "../assets/images/novacart-cover.svg";
 import otpImg from "../assets/images/otp.webp";
 import quizletImg from "../assets/images/quizlet.webp";
 import react from "../assets/icons/react.svg";
@@ -56,6 +57,13 @@ export const courses = [
   {
     courseName: "Full-Stack & Mobile",
     projects: [
+      {
+        src: novaCartCover,
+        title: "Full-Stack E-Commerce, Application Reliability & Cloud Engineering",
+        name: "NovaCart",
+        link: "https://novakart.xyz",
+        alt: "NovaCart architecture illustration showing storefront, administration, API and cloud hosting",
+      },
       {
         src: skrEcommerceCover,
         title: "SKR E-Commerce",

@@ -63,7 +63,8 @@ const Resume: React.FC = () => {
             </h2>
 
             <p className="text-base sm:text-lg text-neutral-300 mb-4 leading-relaxed">
-              One-page PDF covering experience, skills, and selected projects.
+              Two-page PDF covering experience, skills, verified engineering work, certifications,
+              and education.
             </p>
 
             <p className="text-sm text-neutral-400 mb-6">
