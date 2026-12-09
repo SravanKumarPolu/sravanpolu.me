@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { DETAILS_PLACEHOLDER, type FlatProject } from "../constants/portfolio";
 import ProjectStatusBadge from "./ProjectStatusBadge";
 import ProjectImage from "./ProjectImage";
-import { FiBookOpen, FiExternalLink, FiGithub } from "react-icons/fi";
+import { FiBookOpen, FiChevronDown, FiExternalLink, FiGithub } from "react-icons/fi";
 
 interface ProjectCardProps {
   project: FlatProject;
@@ -50,6 +50,7 @@ const CaseStudyField: React.FC<{
 
 const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured = false }) => {
   const [showCaseStudy, setShowCaseStudy] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const hasDetails = Boolean(project.details);
   const slug = toSlug(project.name);
   const titleId = `project-title-${slug}`;
@@ -57,108 +58,120 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      transition={{ duration: 0.4, delay: index * 0.05 }}
-      className={`group flex flex-col rounded-2xl border border-white/10 bg-white/5 overflow-hidden hover:border-cyan-400/40 transition-colors ${
-        featured ? "lg:grid lg:grid-cols-2" : ""
-      }`}
+      transition={{ duration: prefersReducedMotion ? 0 : 0.4, delay: index * 0.05 }}
+      className="group min-w-0 rounded-2xl border border-white/10 bg-white/5 overflow-hidden hover:border-cyan-400/40 transition-colors"
     >
-      <div
-        className={`relative overflow-hidden border-b border-white/10 ${
-          featured ? "lg:border-b-0 lg:border-r lg:min-h-[400px]" : ""
-        }`}
-      >
-        <div className={`aspect-[16/10] ${featured ? "lg:aspect-auto lg:absolute lg:inset-0" : ""}`}>
-          <ProjectImage
-            src={project.src}
-            alt={project.alt ?? `${project.title} screenshot`}
-            title={project.title}
-            className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300"
-            loading="lazy"
-            width={640}
-            height={400}
-          />
+      <div className={featured ? "grid grid-cols-1 lg:grid-cols-2" : "flex flex-col"}>
+        <div
+          className={`relative overflow-hidden border-b border-white/10 ${
+            featured ? "lg:border-b-0 lg:border-r lg:self-start" : ""
+          }`}
+        >
+          <div className="aspect-[16/10]">
+            <ProjectImage
+              src={project.src}
+              alt={project.alt ?? `${project.title} screenshot`}
+              title={project.title}
+              className={`w-full h-full ${
+                featured
+                  ? "object-contain"
+                  : "object-cover object-top motion-safe:group-hover:scale-[1.02] motion-safe:transition-transform motion-safe:duration-300"
+              }`}
+              loading="lazy"
+              width={640}
+              height={400}
+            />
+          </div>
+          <div className="absolute top-3 left-3">
+            <ProjectStatusBadge status={project.status} />
+          </div>
         </div>
-        <div className="absolute top-3 left-3">
-          <ProjectStatusBadge status={project.status} />
+
+        <div className={`p-5 flex flex-col ${featured ? "lg:p-8 lg:justify-center" : ""}`}>
+          <h4 id={titleId} className="text-lg font-bold text-white mb-2">
+            {project.title}
+          </h4>
+          {project.category && (
+            <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300/80 mb-2">
+              {project.category}
+            </p>
+          )}
+          <p className="text-sm text-neutral-400 mb-4 flex-1 leading-relaxed">
+            {project.description}
+          </p>
+
+          <div className="flex flex-wrap gap-2 mb-4">
+            {project.tags.map((tag) => (
+              <span
+                key={tag}
+                className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-cyan-300/90"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {project.link && !project.link.startsWith("#") && (
+              <a
+                href={project.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-sm font-semibold text-white hover:from-cyan-600 hover:to-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
+              >
+                <FiExternalLink className="w-4 h-4" aria-hidden />
+                View live
+              </a>
+            )}
+            {project.github && (
+              <a
+                href={project.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-cyan-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
+              >
+                <FiGithub className="w-4 h-4" aria-hidden />
+                GitHub
+              </a>
+            )}
+            {hasDetails && (
+              <button
+                type="button"
+                onClick={() => setShowCaseStudy((value) => !value)}
+                aria-expanded={showCaseStudy}
+                aria-controls={caseStudyId}
+                className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-cyan-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
+              >
+                <FiBookOpen className="w-4 h-4" aria-hidden />
+                {showCaseStudy ? "Hide details" : "View details"}
+                <FiChevronDown
+                  className={`w-4 h-4 motion-safe:transition-transform ${
+                    showCaseStudy ? "rotate-180" : ""
+                  }`}
+                  aria-hidden
+                />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className={`p-5 flex flex-col flex-1 ${featured ? "lg:p-8 lg:justify-center" : ""}`}>
-        <h4 id={titleId} className="text-lg font-bold text-white mb-2">
-          {project.title}
-        </h4>
-        {project.category && (
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300/80 mb-2">
-            {project.category}
-          </p>
-        )}
-        <p className="text-sm text-neutral-400 mb-4 flex-1 leading-relaxed">
-          {project.description}
-        </p>
-
-        <div className="flex flex-wrap gap-2 mb-4">
-          {project.tags.map((tag) => (
-            <span
-              key={tag}
-              className="text-xs font-medium px-2.5 py-1 rounded-full bg-white/10 text-cyan-300/90"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {project.link && !project.link.startsWith("#") && (
-            <a
-              href={project.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2 text-sm font-semibold text-white hover:from-cyan-600 hover:to-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
-            >
-              <FiExternalLink className="w-4 h-4" aria-hidden />
-              View live
-            </a>
-          )}
-          {project.github && (
-            <a
-              href={project.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-cyan-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
-            >
-              <FiGithub className="w-4 h-4" aria-hidden />
-              GitHub
-            </a>
-          )}
-          {hasDetails && (
-            <button
-              type="button"
-              onClick={() => setShowCaseStudy((value) => !value)}
-              aria-expanded={showCaseStudy}
-              aria-controls={caseStudyId}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold text-neutral-200 hover:border-cyan-400/50 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 min-h-[40px]"
-            >
-              <FiBookOpen className="w-4 h-4" aria-hidden />
-              View details
-            </button>
-          )}
-        </div>
-
-        <AnimatePresence initial={false}>
-          {showCaseStudy && project.details && (
-            <motion.div
-              id={caseStudyId}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
-              className="overflow-hidden"
-              role="region"
-              aria-labelledby={titleId}
-            >
+      <AnimatePresence initial={false}>
+        {showCaseStudy && project.details && (
+          <motion.div
+            id={caseStudyId}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.25 }}
+            className="w-full min-w-0 overflow-hidden"
+            role="region"
+            aria-labelledby={titleId}
+          >
+            <div className="p-5 lg:p-8">
               {project.details.metrics && (
                 <section
                   className="mt-5 pt-5 border-t border-white/10"
@@ -168,11 +181,14 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
                     Verified engineering metrics
                     {project.details.metricsDate ? ` · ${project.details.metricsDate}` : ""}
                   </h5>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div
+                    className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${
+                      featured ? "xl:grid-cols-4" : ""
+                    }`}
+                  >
                     {project.details.metrics.map((metric) => {
                       const card = (
                         <div
-                          title={metric.note}
                           aria-label={`${metric.value}: ${metric.label}. ${metric.note}`}
                           className="h-full rounded-xl border border-white/10 bg-white/5 p-3 sm:p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                         >
@@ -298,10 +314,10 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
                   </div>
                 )}
               </dl>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.article>
   );
 };
