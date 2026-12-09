@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { getFlagshipProjects, getBetaProjects } from "../constants/portfolio";
 import ProjectCard from "./ProjectCard";
@@ -6,6 +7,61 @@ import ProjectCard from "./ProjectCard";
 const FeaturedWork: React.FC = () => {
   const flagship = getFlagshipProjects();
   const beta = getBetaProjects();
+  const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
+
+  const handleToggle = (projectId: string, button: HTMLButtonElement): void => {
+    button.focus({ preventScroll: true });
+
+    const isSwitching =
+      expandedProjectId !== null && expandedProjectId !== projectId;
+
+    if (!isSwitching) {
+      setExpandedProjectId((current) =>
+        current === projectId ? null : projectId
+      );
+      return;
+    }
+
+    const before = button.getBoundingClientRect();
+    const headerBottom = Math.max(
+      0,
+      document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0
+    );
+    const wasVisible =
+      before.bottom > headerBottom && before.top < window.innerHeight;
+
+    flushSync(() => {
+      setExpandedProjectId(projectId);
+    });
+
+    if (!button.isConnected || !wasVisible) {
+      return;
+    }
+
+    const after = button.getBoundingClientRect();
+    const desiredTop = Math.max(
+      headerBottom + 8,
+      Math.min(before.top, window.innerHeight - before.height - 8)
+    );
+    const adjustment = after.top - desiredTop;
+
+    if (Math.abs(adjustment) < 2) {
+      return;
+    }
+
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+
+    try {
+      root.style.scrollBehavior = "auto";
+      window.scrollTo({
+        top: window.scrollY + adjustment,
+        behavior: "auto",
+      });
+    } finally {
+      root.style.scrollBehavior = previousScrollBehavior;
+    }
+  };
 
   return (
     <div className="space-y-16">
@@ -27,7 +83,18 @@ const FeaturedWork: React.FC = () => {
         </motion.div>
         <div className="grid grid-cols-1 gap-6">
           {flagship.map((project, index) => (
-            <ProjectCard key={project.name} project={project} index={index} featured />
+            <ProjectCard
+              key={project.link}
+              project={project}
+              index={index}
+              featured
+              isExpanded={expandedProjectId === project.link}
+              anotherProjectExpanded={
+                expandedProjectId !== null &&
+                expandedProjectId !== project.link
+              }
+              onToggle={(button) => handleToggle(project.link, button)}
+            />
           ))}
         </div>
       </section>
@@ -49,7 +116,17 @@ const FeaturedWork: React.FC = () => {
         </motion.div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           {beta.map((project, index) => (
-            <ProjectCard key={project.name} project={project} index={index} />
+            <ProjectCard
+              key={project.link}
+              project={project}
+              index={index}
+              isExpanded={expandedProjectId === project.link}
+              anotherProjectExpanded={
+                expandedProjectId !== null &&
+                expandedProjectId !== project.link
+              }
+              onToggle={(button) => handleToggle(project.link, button)}
+            />
           ))}
         </div>
       </section>
