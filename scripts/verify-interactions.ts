@@ -193,9 +193,12 @@ async function main(): Promise<void> {
 
     // ---------- Project case-study expansion ----------
     const flagshipButton = 'button[aria-controls="project-case-study-novacart"]';
-    const flagshipRegion = "#project-case-study-novacart";
+    const flagshipRegion = "#project-case-study-novacart [data-case-study-panel]";
     const initialCaseStudy = await page.evaluate((selector) => {
       const button = document.querySelector<HTMLButtonElement>(selector);
+      const controlledRegion = button?.getAttribute("aria-controls")
+        ? document.getElementById(button.getAttribute("aria-controls")!)
+        : null;
       const image = document.getElementById("project-title-novacart")
         ?.closest("article")
         ?.querySelector("img");
@@ -203,14 +206,21 @@ async function main(): Promise<void> {
       return {
         expanded: button?.getAttribute("aria-expanded"),
         label: button?.textContent?.replace(/\s+/g, " ").trim(),
+        regionExists: !!controlledRegion,
+        regionHidden: controlledRegion?.getAttribute("aria-hidden") === "true",
+        regionInert: controlledRegion?.hasAttribute("inert") ?? false,
         imageWidth: rect?.width ?? 0,
         imageHeight: rect?.height ?? 0,
       };
     }, flagshipButton);
     check(
       "flagship-details-initial-state",
-      initialCaseStudy.expanded === "false" && initialCaseStudy.label?.includes("View details"),
-      "case study starts collapsed with an accurate toggle label"
+      initialCaseStudy.expanded === "false" &&
+        initialCaseStudy.label?.includes("View details") &&
+        initialCaseStudy.regionExists &&
+        initialCaseStudy.regionHidden &&
+        initialCaseStudy.regionInert,
+      "case study starts collapsed with a persistent inert region and accurate toggle label"
     );
     check(
       "flagship-image-fit",
@@ -408,7 +418,7 @@ async function main(): Promise<void> {
     check("nonfeatured-details-found", betaCaseStudyId.length > 0, "a non-featured case-study toggle is present");
     if (betaCaseStudyId) {
       const betaButton = `button[aria-controls="${betaCaseStudyId}"]`;
-      const betaRegion = `#${betaCaseStudyId}`;
+      const betaRegion = `#${betaCaseStudyId} [data-case-study-panel]`;
       await page.setViewport({ width: 375, height: 812 });
       const betaImageBefore = await page.$eval(betaButton, (button) => {
         const image = button.closest("article")?.querySelector("img");
@@ -456,6 +466,326 @@ async function main(): Promise<void> {
       await page.click(betaButton);
       await page.waitForFunction((region) => !document.querySelector(region), {}, betaRegion);
     }
+
+    // ---------- Mutually exclusive project accordion ----------
+    const projectToggleSelector = 'button[aria-controls^="project-case-study-"]';
+    const expandedToggleSelector = `${projectToggleSelector}[aria-expanded="true"]`;
+    const novaSelector = 'button[aria-controls="project-case-study-novacart"]';
+    const skrSelector = 'button[aria-controls="project-case-study-skr-e-commerce"]';
+    const betaSelector =
+      `section[aria-labelledby="beta-heading"] ${projectToggleSelector}`;
+
+    const scrollProjectButtonIntoView = async (selector: string): Promise<void> => {
+      await page.$eval(selector, (button) => {
+        const root = document.documentElement;
+        const previousScrollBehavior = root.style.scrollBehavior;
+
+        try {
+          root.style.scrollBehavior = "auto";
+          button.scrollIntoView({ block: "center", behavior: "auto" });
+        } finally {
+          root.style.scrollBehavior = previousScrollBehavior;
+        }
+      });
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    };
+
+    const waitForProjectPanel = async (selector: string): Promise<void> => {
+      await page.waitForFunction(
+        (buttonSelector) => {
+          const button = document.querySelector(buttonSelector);
+          const regionId = button?.getAttribute("aria-controls");
+          const panel = regionId
+            ? document
+                .getElementById(regionId)
+                ?.querySelector<HTMLElement>("[data-case-study-panel]")
+            : null;
+
+          return !!panel && Number(getComputedStyle(panel).opacity) >= 0.99;
+        },
+        {},
+        selector
+      );
+    };
+
+    const clickProject = async (
+      selector: string,
+      expanded: boolean
+    ): Promise<void> => {
+      await scrollProjectButtonIntoView(selector);
+      await page.click(selector);
+      await page.waitForFunction(
+        (buttonSelector, expected) =>
+          document
+            .querySelector(buttonSelector)
+            ?.getAttribute("aria-expanded") === String(expected),
+        {},
+        selector,
+        expanded
+      );
+
+      if (expanded) {
+        await waitForProjectPanel(selector);
+      } else {
+        await page.waitForFunction(
+          (buttonSelector) => {
+            const button = document.querySelector(buttonSelector);
+            const regionId = button?.getAttribute("aria-controls");
+            return !regionId ||
+              !document
+                .getElementById(regionId)
+                ?.querySelector("[data-case-study-panel]");
+          },
+          {},
+          selector
+        );
+      }
+    };
+
+    for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+      await page.setViewport({ width, height: 900 });
+      await page.waitForFunction(
+        (selector) => !document.querySelector(selector),
+        {},
+        expandedToggleSelector
+      );
+      await page.waitForFunction(
+        () => !document.querySelector("[data-case-study-panel]")
+      );
+
+      await clickProject(novaSelector, true);
+      await scrollProjectButtonIntoView(skrSelector);
+      const beforeTop = await page.$eval(
+        skrSelector,
+        (button) => button.getBoundingClientRect().top
+      );
+      await page.click(skrSelector);
+      await page.waitForFunction(
+        (selector) =>
+          document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
+        {},
+        skrSelector
+      );
+      await page.waitForFunction(
+        () =>
+          !document
+            .getElementById("project-case-study-novacart")
+            ?.querySelector("[data-case-study-panel]")
+      );
+      await waitForProjectPanel(skrSelector);
+
+      const switched = await page.evaluate((selectors) => {
+        const selectedButton = document.querySelector(selectors.skr);
+        const novaButton = document.querySelector(selectors.nova);
+        const novaRegion = document.getElementById("project-case-study-novacart");
+        return {
+          novaClosed: novaButton?.getAttribute("aria-expanded") === "false",
+          skrOpen: selectedButton?.getAttribute("aria-expanded") === "true",
+          expandedCount: document.querySelectorAll(selectors.expanded).length,
+          top: selectedButton?.getBoundingClientRect().top ?? 0,
+          focused: document.activeElement === selectedButton,
+          novaRegionRetained: !!novaRegion,
+          novaRegionHidden: novaRegion?.getAttribute("aria-hidden") === "true",
+          novaRegionInert: novaRegion?.hasAttribute("inert") ?? false,
+          noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+        };
+      }, {
+        nova: novaSelector,
+        skr: skrSelector,
+        expanded: expandedToggleSelector,
+      });
+      check(
+        `accordion-${width}-single-open`,
+        switched.novaClosed && switched.skrOpen && switched.expandedCount === 1,
+        "Previous flagship closed and selected flagship opened"
+      );
+      check(
+        `accordion-${width}-scroll-stable`,
+        Math.abs(switched.top - beforeTop) <= 8,
+        `Selected toggle moved ${Math.abs(switched.top - beforeTop).toFixed(1)}px after the switch`
+      );
+      check(
+        `accordion-${width}-focus-and-region`,
+        switched.focused &&
+          switched.novaRegionRetained &&
+          switched.novaRegionHidden &&
+          switched.novaRegionInert,
+        "Selected toggle retains focus and the closed region remains inert"
+      );
+      check(
+        `accordion-${width}-overflow`,
+        switched.noOverflow,
+        "No horizontal page overflow after switching"
+      );
+
+      await clickProject(betaSelector, true);
+      const betaSwitch = await page.evaluate((selectors) => ({
+        singleOpen: document.querySelectorAll(selectors.expanded).length === 1,
+        previousClosed:
+          document.querySelector(selectors.skr)?.getAttribute("aria-expanded") === "false",
+      }), {
+        skr: skrSelector,
+        expanded: expandedToggleSelector,
+      });
+      check(
+        `accordion-${width}-cross-category`,
+        betaSwitch.singleOpen && betaSwitch.previousClosed,
+        "Opening a beta project closes the flagship project"
+      );
+
+      await clickProject(novaSelector, true);
+      const reverseSwitch = await page.evaluate((selectors) => ({
+        singleOpen: document.querySelectorAll(selectors.expanded).length === 1,
+        betaClosed:
+          document.querySelector(selectors.beta)?.getAttribute("aria-expanded") === "false",
+      }), {
+        beta: betaSelector,
+        expanded: expandedToggleSelector,
+      });
+      check(
+        `accordion-${width}-reverse-switch`,
+        reverseSwitch.singleOpen && reverseSwitch.betaClosed,
+        "Switching back to the flagship closes the beta project"
+      );
+
+      await scrollProjectButtonIntoView(skrSelector);
+      const keyboardBeforeTop = await page.$eval(
+        skrSelector,
+        (button) => button.getBoundingClientRect().top
+      );
+      await page.$eval(skrSelector, (button) =>
+        button.focus({ preventScroll: true })
+      );
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(
+        (selector) =>
+          document.querySelector(selector)?.getAttribute("aria-expanded") === "true",
+        {},
+        skrSelector
+      );
+      await page.waitForFunction(
+        () =>
+          !document
+            .getElementById("project-case-study-novacart")
+            ?.querySelector("[data-case-study-panel]")
+      );
+      await waitForProjectPanel(skrSelector);
+      const keyboardSwitch = await page.evaluate((selector) => {
+        const button = document.querySelector(selector);
+        return {
+          focused: document.activeElement === button,
+          top: button?.getBoundingClientRect().top ?? 0,
+          expandedCount: document.querySelectorAll(
+            'button[aria-controls^="project-case-study-"][aria-expanded="true"]'
+          ).length,
+        };
+      }, skrSelector);
+      check(
+        `accordion-${width}-keyboard-switch`,
+        keyboardSwitch.focused &&
+          keyboardSwitch.expandedCount === 1 &&
+          Math.abs(keyboardSwitch.top - keyboardBeforeTop) <= 8,
+        "Enter switches projects without moving focus or the selected toggle"
+      );
+      await page.keyboard.press("Space");
+      await page.waitForFunction(
+        (selector) =>
+          document.querySelector(selector)?.getAttribute("aria-expanded") === "false",
+        {},
+        skrSelector
+      );
+      await page.waitForFunction(
+        () => !document.querySelector("[data-case-study-panel]")
+      );
+
+      await page.evaluate(() => {
+        const root = document.documentElement;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo({ top: 0, behavior: "auto" });
+        root.style.scrollBehavior = "";
+      });
+      const scrollBeforeRapidClicks = await page.evaluate(() => window.scrollY);
+      await page.$eval(novaSelector, (button) => button.click());
+      await page.$eval(skrSelector, (button) => button.click());
+      await page.$eval(betaSelector, (button) => button.click());
+      await page.waitForFunction(
+        (selectors) =>
+          document.querySelector(selectors.beta)?.getAttribute("aria-expanded") === "true" &&
+          document.querySelectorAll(selectors.expanded).length === 1,
+        {},
+        { beta: betaSelector, expanded: expandedToggleSelector }
+      );
+      await waitForProjectPanel(betaSelector);
+      const rapidSwitch = await page.evaluate((selectors) => ({
+        scrollY: window.scrollY,
+        focused: document.activeElement === document.querySelector(selectors.beta),
+        noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+      }), { beta: betaSelector });
+      check(
+        `accordion-${width}-rapid-offscreen-switch`,
+        rapidSwitch.focused &&
+          rapidSwitch.noOverflow &&
+          Math.abs(rapidSwitch.scrollY - scrollBeforeRapidClicks) < 2,
+        "Rapid offscreen switching keeps one project open without scrolling the viewport"
+      );
+      await page.$eval(betaSelector, (button) => button.click());
+      await page.waitForFunction(
+        (selectors) =>
+          document.querySelector(selectors.beta)?.getAttribute("aria-expanded") === "false" &&
+          document.querySelectorAll(selectors.expanded).length === 0,
+        {},
+        { beta: betaSelector, expanded: expandedToggleSelector }
+      );
+      await page.waitForFunction(
+        () => !document.querySelector("[data-case-study-panel]")
+      );
+    }
+
+    await page.setViewport({ width: 375, height: 812 });
+    await clickProject(novaSelector, true);
+    await page.evaluate(() => {
+      const root = document.documentElement;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo({
+        top: root.scrollHeight,
+        behavior: "auto",
+      });
+      root.style.scrollBehavior = "";
+    });
+    const boundaryBefore = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
+    }));
+    await page.$eval(betaSelector, (button) => button.click());
+    await page.waitForFunction(
+      (selectors) =>
+        document.querySelector(selectors.beta)?.getAttribute("aria-expanded") === "true",
+      {},
+      { beta: betaSelector }
+    );
+    await waitForProjectPanel(betaSelector);
+    const boundaryAfter = await page.evaluate(() => ({
+      scrollY: window.scrollY,
+      maxScrollY: document.documentElement.scrollHeight - window.innerHeight,
+      noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+    }));
+    check(
+      "accordion-document-boundary",
+      boundaryBefore.scrollY <= boundaryBefore.maxScrollY + 1 &&
+        boundaryAfter.scrollY >= 0 &&
+        boundaryAfter.scrollY <= boundaryAfter.maxScrollY + 1 &&
+        boundaryAfter.noOverflow,
+      `Scroll remains within document bounds (${Math.round(boundaryBefore.scrollY)}px → ${Math.round(boundaryAfter.scrollY)}px)`
+    );
+    await page.$eval(betaSelector, (button) => button.click());
+    await page.waitForFunction(
+      (selectors) =>
+        document.querySelector(selectors.beta)?.getAttribute("aria-expanded") === "false",
+      {},
+      { beta: betaSelector }
+    );
+    await page.waitForFunction(() => !document.querySelector("[data-case-study-panel]"));
+    await page.setViewport({ width: 1280, height: 800 });
 
     // ---------- Desktop: clean-URL navigation assertions ----------
     // Each nav click must (a) smooth-scroll the target section into view,
@@ -701,7 +1031,7 @@ async function main(): Promise<void> {
         return !!element && Number(getComputedStyle(element).opacity) >= 0.99;
       },
       { timeout: 150 },
-      "#project-case-study-novacart"
+      "#project-case-study-novacart [data-case-study-panel]"
     );
     check("reduced-motion-details", true, "case-study expansion completes without a visible motion transition");
     await reducedMotionPage.close();

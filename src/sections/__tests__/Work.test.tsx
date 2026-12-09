@@ -1,6 +1,10 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { getAllProjects } from "../../constants/portfolio";
+import {
+  getAllProjects,
+  getBetaProjects,
+  getFlagshipProjects,
+} from "../../constants/portfolio";
 import Work from "../Work";
 
 jest.mock("../../hooks/useScrollAnimation", () => ({
@@ -132,5 +136,80 @@ describe("Work Section", () => {
     expect(
       screen.getByAltText("Smart Training and School Management dashboard")
     ).toBeInTheDocument();
+  });
+
+  test("starts with every project case study collapsed and controlled by an accessible toggle", () => {
+    render(<Work />);
+    const projectsWithDetails = getAllProjects().filter((project) => project.details);
+    const toggles = screen.getAllByRole("button", {
+      name: /^(View|Hide) details for /,
+    });
+
+    expect(toggles).toHaveLength(projectsWithDetails.length);
+
+    projectsWithDetails.forEach((project) => {
+      const toggle = screen.getByRole("button", {
+        name: `View details for ${project.title}`,
+      });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle).toHaveAttribute("aria-controls");
+      expect(toggle).toHaveTextContent("View details");
+    });
+  });
+
+  test("allows only one flagship case study and closes the selected project on repeat", () => {
+    render(<Work />);
+    const [novaCartProject, skrProject] = getFlagshipProjects();
+    const novaCart = screen.getByRole("button", {
+      name: `View details for ${novaCartProject.title}`,
+    });
+    const skr = screen.getByRole("button", {
+      name: `View details for ${skrProject.title}`,
+    });
+
+    fireEvent.click(novaCart);
+    expect(novaCart).toHaveAttribute("aria-expanded", "true");
+    expect(novaCart).toHaveAccessibleName(`Hide details for ${novaCartProject.title}`);
+    expect(screen.getByText(/Verified engineering metrics/)).toBeInTheDocument();
+
+    fireEvent.click(skr);
+    expect(novaCart).toHaveAttribute("aria-expanded", "false");
+    expect(novaCart).toHaveTextContent("View details");
+    expect(screen.queryByText("Automated tests passed locally")).not.toBeInTheDocument();
+    expect(skr).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getAllByRole("button", { name: /^Hide details for / })
+    ).toHaveLength(1);
+
+    fireEvent.click(skr);
+    expect(skr).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryAllByRole("button", { name: /^Hide details for / })
+    ).toHaveLength(0);
+  });
+
+  test("switches between flagship and beta projects in either direction", () => {
+    render(<Work />);
+    const [novaCartProject] = getFlagshipProjects();
+    const betaProject = getBetaProjects().find((project) => project.details)!;
+    const novaCart = screen.getByRole("button", {
+      name: `View details for ${novaCartProject.title}`,
+    });
+    const beta = screen.getByRole("button", {
+      name: `View details for ${betaProject.title}`,
+    });
+    const openToggles = () =>
+      screen.getAllByRole("button", { name: /^Hide details for / });
+
+    fireEvent.click(novaCart);
+    fireEvent.click(beta);
+    expect(novaCart).toHaveAttribute("aria-expanded", "false");
+    expect(beta).toHaveAttribute("aria-expanded", "true");
+    expect(openToggles()).toHaveLength(1);
+
+    fireEvent.click(novaCart);
+    expect(beta).toHaveAttribute("aria-expanded", "false");
+    expect(novaCart).toHaveAttribute("aria-expanded", "true");
+    expect(openToggles()).toHaveLength(1);
   });
 });
