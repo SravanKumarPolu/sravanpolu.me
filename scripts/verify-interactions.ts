@@ -191,6 +191,272 @@ async function main(): Promise<void> {
       `mailto links: ${dom.contactMailto}, form: ${dom.contactForm}`
     );
 
+    // ---------- Project case-study expansion ----------
+    const flagshipButton = 'button[aria-controls="project-case-study-novacart"]';
+    const flagshipRegion = "#project-case-study-novacart";
+    const initialCaseStudy = await page.evaluate((selector) => {
+      const button = document.querySelector<HTMLButtonElement>(selector);
+      const image = document.getElementById("project-title-novacart")
+        ?.closest("article")
+        ?.querySelector("img");
+      const rect = image?.getBoundingClientRect();
+      return {
+        expanded: button?.getAttribute("aria-expanded"),
+        label: button?.textContent?.replace(/\s+/g, " ").trim(),
+        imageWidth: rect?.width ?? 0,
+        imageHeight: rect?.height ?? 0,
+      };
+    }, flagshipButton);
+    check(
+      "flagship-details-initial-state",
+      initialCaseStudy.expanded === "false" && initialCaseStudy.label?.includes("View details"),
+      "case study starts collapsed with an accurate toggle label"
+    );
+    check(
+      "flagship-image-fit",
+      await page.$eval(
+        "#project-title-novacart",
+        (title) => getComputedStyle(title.closest("article")!.querySelector("img")!).objectFit
+      ) === "contain",
+      "featured architecture image uses contain without hover scaling"
+    );
+
+    await page.$eval(flagshipButton, (button) => button.click());
+    await page.waitForFunction(
+      (button) => document.querySelector(button)?.getAttribute("aria-expanded") === "true",
+      { timeout: 5000 },
+      flagshipButton
+    );
+    await page.waitForSelector(flagshipRegion, { timeout: 5000 });
+    await new Promise((r) => setTimeout(r, 300));
+    const expandedCaseStudy = await page.evaluate((regionSelector) => {
+      const title = document.getElementById("project-title-novacart");
+      const article = title?.closest("article");
+      const image = article?.querySelector("img");
+      const imageRect = image?.getBoundingClientRect();
+      const articleRect = article?.getBoundingClientRect();
+      const region = document.querySelector(regionSelector);
+      const regionRect = region?.getBoundingClientRect();
+      const metrics = region?.querySelector<HTMLElement>('[aria-label="Verified engineering metrics"] > div');
+      return {
+        imageWidth: imageRect?.width ?? 0,
+        imageHeight: imageRect?.height ?? 0,
+        articleLeft: articleRect?.left ?? 0,
+        articleWidth: articleRect?.width ?? 0,
+        regionLeft: regionRect?.left ?? 0,
+        regionWidth: regionRect?.width ?? 0,
+        metricColumns: metrics ? getComputedStyle(metrics).gridTemplateColumns.split(" ").length : 0,
+        text: region?.textContent ?? "",
+        evidenceLinks: region?.querySelectorAll('a[href^="https://github.com/"]').length ?? 0,
+      };
+    }, flagshipRegion);
+    check(
+      "flagship-case-study-full-width",
+      expandedCaseStudy.regionWidth >= expandedCaseStudy.articleWidth * 0.95 &&
+        Math.abs(expandedCaseStudy.regionLeft - expandedCaseStudy.articleLeft) < 3,
+      `case study spans the card width (${Math.round(expandedCaseStudy.regionWidth)}px of ${Math.round(expandedCaseStudy.articleWidth)}px)`
+    );
+    check(
+      "flagship-image-stable-on-expand",
+      Math.abs(initialCaseStudy.imageWidth - expandedCaseStudy.imageWidth) < 1 &&
+        Math.abs(initialCaseStudy.imageHeight - expandedCaseStudy.imageHeight) < 1,
+      `image dimensions unchanged by expansion (${Math.round(expandedCaseStudy.imageWidth)}×${Math.round(expandedCaseStudy.imageHeight)}px)`
+    );
+    check(
+      "flagship-engineering-content-preserved",
+      expandedCaseStudy.text.includes("1,380") &&
+        expandedCaseStudy.text.includes("6/6") &&
+        expandedCaseStudy.evidenceLinks > 0,
+      "engineering metrics and GitHub evidence remain in the expanded region"
+    );
+    check(
+      "flagship-details-toggle-label",
+      (await page.$eval(flagshipButton, (button) => button.textContent || "")).includes("Hide details"),
+      "expanded toggle reads Hide details"
+    );
+
+    await page.focus(flagshipButton);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(
+      (button) => document.querySelector(button)?.getAttribute("aria-expanded") === "false",
+      {},
+      flagshipButton
+    );
+    await page.waitForFunction((region) => !document.querySelector(region), {}, flagshipRegion);
+    await page.focus(flagshipButton);
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      (button, region) =>
+        document.querySelector(button)?.getAttribute("aria-expanded") === "true" &&
+        !!document.querySelector(region),
+      {},
+      flagshipButton,
+      flagshipRegion
+    );
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      (button) => document.querySelector(button)?.getAttribute("aria-expanded") === "false",
+      {},
+      flagshipButton
+    );
+    await page.waitForFunction((region) => !document.querySelector(region), {}, flagshipRegion);
+    check("flagship-details-keyboard", true, "Enter and Space both toggle the case study");
+
+    for (const width of [320, 360, 375, 390, 414, 640, 768, 1024, 1280, 1440, 1920]) {
+      await page.setViewport({ width, height: 900 });
+      const collapsedLayout = await page.evaluate((buttonSelector) => {
+        const title = document.getElementById("project-title-novacart");
+        const article = title?.closest("article");
+        const imageRect = article?.querySelector("img")?.getBoundingClientRect();
+        const button = document.querySelector<HTMLButtonElement>(buttonSelector);
+        const liveLink = Array.from(article?.querySelectorAll("a") ?? []).find((a) =>
+          a.textContent?.includes("View live")
+        );
+        const githubLink = Array.from(article?.querySelectorAll("a") ?? []).find((a) =>
+          a.textContent?.includes("GitHub")
+        );
+        return {
+          imageWidth: imageRect?.width ?? 0,
+          imageHeight: imageRect?.height ?? 0,
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+          articleWidth: article?.getBoundingClientRect().width ?? 0,
+          articleScrollWidth: article?.scrollWidth ?? 0,
+          toggleWidth: button?.getBoundingClientRect().width ?? 0,
+          actionTopDifference:
+            liveLink && githubLink
+              ? Math.abs(liveLink.getBoundingClientRect().top - githubLink.getBoundingClientRect().top)
+              : 0,
+        };
+      }, flagshipButton);
+
+      await page.click(flagshipButton);
+      await page.waitForFunction(
+        (button, region) =>
+          document.querySelector(button)?.getAttribute("aria-expanded") === "true" &&
+          !!document.querySelector(region),
+        {},
+        flagshipButton,
+        flagshipRegion
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      const responsiveLayout = await page.evaluate((regionSelector) => {
+        const title = document.getElementById("project-title-novacart");
+        const article = title?.closest("article");
+        const imageRect = article?.querySelector("img")?.getBoundingClientRect();
+        const region = document.querySelector(regionSelector);
+        const regionRect = region?.getBoundingClientRect();
+        const metrics = region?.querySelector<HTMLElement>('[aria-label="Verified engineering metrics"] > div');
+        return {
+          imageWidth: imageRect?.width ?? 0,
+          imageHeight: imageRect?.height ?? 0,
+          regionWidth: regionRect?.width ?? 0,
+          articleWidth: article?.getBoundingClientRect().width ?? 0,
+          articleScrollWidth: article?.scrollWidth ?? 0,
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+          metricColumns: metrics ? getComputedStyle(metrics).gridTemplateColumns.split(" ").length : 0,
+        };
+      }, flagshipRegion);
+      const expectedMetricColumns = width < 640 ? 1 : width < 1280 ? 2 : 4;
+      check(
+        `flagship-responsive-${width}-image-stable`,
+        Math.abs(collapsedLayout.imageWidth - responsiveLayout.imageWidth) < 1 &&
+          Math.abs(collapsedLayout.imageHeight - responsiveLayout.imageHeight) < 1,
+        `${width}px image dimensions remain stable during expansion`
+      );
+      check(
+        `flagship-responsive-${width}-metrics`,
+        responsiveLayout.metricColumns === expectedMetricColumns,
+        `${width}px viewport uses ${responsiveLayout.metricColumns} metric column(s)`
+      );
+      check(
+        `flagship-responsive-${width}-no-overflow`,
+        collapsedLayout.pageWidth <= collapsedLayout.viewportWidth &&
+          collapsedLayout.articleScrollWidth <= collapsedLayout.articleWidth + 1 &&
+          responsiveLayout.articleScrollWidth <= responsiveLayout.articleWidth + 1 &&
+          responsiveLayout.pageWidth <= responsiveLayout.viewportWidth,
+        `${width}px viewport has no horizontal page or card overflow`
+      );
+      check(
+        `flagship-responsive-${width}-details-width`,
+        responsiveLayout.regionWidth >= responsiveLayout.articleWidth * 0.95,
+        `${width}px case study spans the card width`
+      );
+      if (width < 640) {
+        check(
+          `flagship-responsive-${width}-actions`,
+          collapsedLayout.actionTopDifference < 1 &&
+            collapsedLayout.toggleWidth >= collapsedLayout.articleWidth * 0.75,
+          `${width}px live/GitHub actions share a row and details toggle is full width`
+        );
+      }
+
+      await page.click(flagshipButton);
+      await page.waitForFunction((region) => !document.querySelector(region), {}, flagshipRegion);
+    }
+
+    await page.setViewport({ width: 1280, height: 800 });
+
+    const betaCaseStudyId = await page.evaluate(() =>
+      document
+        .getElementById("beta-heading")
+        ?.closest("section")
+        ?.querySelector<HTMLButtonElement>('button[aria-controls]')
+        ?.getAttribute("aria-controls") ?? ""
+    );
+    check("nonfeatured-details-found", betaCaseStudyId.length > 0, "a non-featured case-study toggle is present");
+    if (betaCaseStudyId) {
+      const betaButton = `button[aria-controls="${betaCaseStudyId}"]`;
+      const betaRegion = `#${betaCaseStudyId}`;
+      await page.setViewport({ width: 375, height: 812 });
+      const betaImageBefore = await page.$eval(betaButton, (button) => {
+        const image = button.closest("article")?.querySelector("img");
+        return { width: image?.offsetWidth ?? 0, height: image?.offsetHeight ?? 0 };
+      });
+      await page.click(betaButton);
+      await page.waitForFunction(
+        (button, region) =>
+          document.querySelector(button)?.getAttribute("aria-expanded") === "true" &&
+          !!document.querySelector(region),
+        {},
+        betaButton,
+        betaRegion
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      const betaImageAfter = await page.$eval(betaButton, (button) => {
+        const article = button.closest("article");
+        const overview = article?.firstElementChild;
+        const region = article?.querySelector('[role="region"]');
+        const image = article?.querySelector("img");
+        const articleRect = article?.getBoundingClientRect();
+        const overviewRect = overview?.getBoundingClientRect();
+        const regionRect = region?.getBoundingClientRect();
+        return {
+          width: image?.offsetWidth ?? 0,
+          height: image?.offsetHeight ?? 0,
+          articleWidth: articleRect?.width ?? 0,
+          overviewBottom: overviewRect?.bottom ?? 0,
+          regionLeft: regionRect?.left ?? 0,
+          regionTop: regionRect?.top ?? 0,
+          regionWidth: regionRect?.width ?? 0,
+          pageWidth: document.documentElement.scrollWidth,
+          viewportWidth: window.innerWidth,
+        };
+      });
+      check(
+        "nonfeatured-image-and-layout-stable",
+        Math.abs(betaImageBefore.width - betaImageAfter.width) < 1 &&
+          Math.abs(betaImageBefore.height - betaImageAfter.height) < 1 &&
+          betaImageAfter.regionTop >= betaImageAfter.overviewBottom - 1 &&
+          betaImageAfter.regionWidth >= betaImageAfter.articleWidth * 0.95 &&
+          betaImageAfter.pageWidth <= betaImageAfter.viewportWidth,
+        `image ${Math.round(betaImageBefore.width)}×${Math.round(betaImageBefore.height)} → ${Math.round(betaImageAfter.width)}×${Math.round(betaImageAfter.height)}; region ${Math.round(betaImageAfter.regionWidth)}px of ${Math.round(betaImageAfter.articleWidth)}px; region top ${Math.round(betaImageAfter.regionTop)}px / overview bottom ${Math.round(betaImageAfter.overviewBottom)}px; page ${betaImageAfter.pageWidth}px / viewport ${betaImageAfter.viewportWidth}px`
+      );
+      await page.click(betaButton);
+      await page.waitForFunction((region) => !document.querySelector(region), {}, betaRegion);
+    }
+
     // ---------- Desktop: clean-URL navigation assertions ----------
     // Each nav click must (a) smooth-scroll the target section into view,
     // (b) leave window.location.hash empty, and (c) NOT push a new history
@@ -412,6 +678,33 @@ async function main(): Promise<void> {
     );
     check("mobile-no-page-errors", mErrors.length === 0, `${mErrors.length} page errors on mobile`);
     await m.close();
+
+    // ---------- Reduced-motion preference ----------
+    const reducedMotionPage = await browser.newPage();
+    await reducedMotionPage.emulateMediaFeatures([
+      { name: "prefers-reduced-motion", value: "reduce" },
+    ]);
+    await reducedMotionPage.setViewport({ width: 1280, height: 800 });
+    await reducedMotionPage.goto(base + "/", { waitUntil: "networkidle0", timeout: 60000 });
+    await reducedMotionPage.waitForFunction(
+      () =>
+        !!document.getElementById("root") &&
+        Object.keys(document.getElementById("root")!).some((k) => k.startsWith("__reactContainer"))
+    );
+    await reducedMotionPage.evaluate(() => document.getElementById("work")?.scrollIntoView());
+    const reducedMotionButton = 'button[aria-controls="project-case-study-novacart"]';
+    await reducedMotionPage.waitForSelector(reducedMotionButton, { visible: true, timeout: 15000 });
+    await reducedMotionPage.click(reducedMotionButton);
+    await reducedMotionPage.waitForFunction(
+      (region) => {
+        const element = document.querySelector<HTMLElement>(region);
+        return !!element && Number(getComputedStyle(element).opacity) >= 0.99;
+      },
+      { timeout: 150 },
+      "#project-case-study-novacart"
+    );
+    check("reduced-motion-details", true, "case-study expansion completes without a visible motion transition");
+    await reducedMotionPage.close();
 
     console.log("\n===== INTERACTION RESULTS =====");
     results.forEach((r) => console.log(r));

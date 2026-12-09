@@ -36,6 +36,7 @@ jest.mock('framer-motion', () => {
     __esModule: true,
     motion: motionProxy,
     AnimatePresence: ({ children }) => <>{children}</>,
+    useReducedMotion: () => false,
     useMotionValue,
     useSpring,
     useTransform,
