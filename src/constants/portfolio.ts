@@ -18,11 +18,18 @@ export type ProjectDetails = {
   technicalDecisions: string[];
   challenges: string;
   results: string;
+  metrics?: { value: string; label: string; href?: string; note: string }[];
+  architecture?: string;
+  operationalServices?: string;
+  metricsDate?: string;
+  limitations?: string[];
+  evidence?: { label: string; href: string }[];
   note?: string;
 };
 
 /** Hero quick links — flagship projects with live URLs */
 export const featuredProjectOrder = [
+  { name: "NovaCart", link: "https://novakart.xyz" },
   { name: "SKR E-Commerce", link: "https://skr-e-commerce.netlify.app/" },
   { name: "DebiasDaily", link: "https://debiasdaily.com/" },
   {
@@ -41,6 +48,7 @@ export type FlatProject = {
   description: string;
   tags: string[];
   status: ProjectStatus;
+  category?: string;
   language?: { src: string; alt: string; name: string };
   github?: string;
   alt?: string;
@@ -59,16 +67,131 @@ const PROJECT_META: Record<
     description: string;
     tags: string[];
     status: ProjectStatus;
+    category?: string;
     alt?: string;
     github?: string;
     details?: ProjectDetails;
   }
 > = {
+  "https://novakart.xyz": {
+    description:
+      "An independently built e-commerce platform spanning the customer storefront, administration dashboard, Node.js API, reliable checkout and cloud deployment.",
+    tags: ["React", "TypeScript", "Node.js", "Express", "MongoDB"],
+    status: "production",
+    category: "Independent Engineering Project",
+    alt: "NovaCart architecture illustration showing storefront, administration, API and cloud hosting",
+    github: "https://github.com/SravanKumarPolu/AppleOnlineStore",
+    details: {
+      role: "Independent full-stack engineer — product, implementation and operations",
+      contribution:
+        "Built the customer storefront, separate administration dashboard and Node.js backend, then added automated testing, containerized deployment, infrastructure automation, monitoring and recovery workflows.",
+      problemSolved:
+        "E-commerce checkout must remain correct when requests retry, stock changes concurrently, payment notifications arrive more than once, or realtime clients reconnect.",
+      solution:
+        "Implemented backend-enforced idempotency, atomic inventory reservations, validated and deduplicated payment webhooks, recoverable order workflows, and deployment checks with health-gated rollback.",
+      features: [
+        "Responsive React + TypeScript storefront and separate admin dashboard",
+        "Node.js / Express REST APIs with MongoDB",
+        "JWT authentication, role-based authorization and session revocation",
+        "Product search and filtering, cart and checkout",
+        "Idempotent checkout and atomic inventory reservation",
+        "PayPal capture validation, webhook processing and refund reconciliation",
+        "Recoverable order workflows and Socket.IO reconnect/state recovery",
+        "PWA support and cross-browser navigation reliability",
+      ],
+      technicalDecisions: [
+        "Enforce checkout idempotency in the API so retries do not depend on frontend button state",
+        "Use atomic database operations to protect inventory under concurrent checkout",
+        "Validate and deduplicate webhook events to make payment processing retry-safe",
+        "Use automated regression tests for payment, inventory, security and browser behavior",
+        "Containerize the backend, storefront and admin app for reproducible builds",
+        "Keep Kubernetes manifests and Terraform as repeatable infrastructure experience; EKS was historical and is not currently running",
+        "Use cost-controlled EC2 for current hosting instead of continuously running EKS",
+        "Gate deployments on health checks and preserve rollback, monitoring and verified backup workflows",
+      ],
+      challenges:
+        "The main engineering challenges were duplicate checkout submissions, concurrent stock changes, payment/webhook consistency, Socket.IO reconnects and missed events, security regression coverage, AWS recovery and rollback, infrastructure cost, and cross-browser header layout stability.",
+      results:
+        "On 2026-12-07, a local regression report recorded 1,380 passing automated tests; separately, the linked main-branch CI run passed all six verification and container build/scan jobs. Three container builds/scans passed, and the header regression was validated in Chromium, Firefox and WebKit. PR #28 passed its SonarCloud Quality Gate. A separate local security run recorded 275 passing distribution security tests across 14 suites; 524 security regression tests had been added during the initial remediation.",
+      metrics: [
+        {
+          value: "1,380",
+          label: "Automated tests passed locally",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/blob/main/docs/10-FINAL-STABILIZATION-REPORT.md",
+          note: "December 7 local regression report: 1,068 backend tests / 74 suites, 170 storefront tests / 26 files, 85 admin tests / 15 files, and 57 Playwright E2E tests. This is not a CI test total.",
+        },
+        {
+          value: "6/6",
+          label: "Main CI/CD jobs passed",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/actions/runs/47873662295",
+          note: "GitHub Actions verification and container build/scan jobs on the main branch.",
+        },
+        {
+          value: "3/3",
+          label: "Container builds and scans passed",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/actions/runs/47873662295",
+          note: "Backend, storefront and admin images built and scanned successfully.",
+        },
+        {
+          value: "3",
+          label: "Browser engines validated",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/pull/29",
+          note: "Chromium, Firefox and WebKit validation for the header layout regression.",
+        },
+      ],
+      metricsDate: "December 7, 2026",
+      architecture:
+        "Customer storefront (Netlify) → Cloudflare Tunnel → AWS EC2 / Docker backend → MongoDB Atlas. The admin interface is implemented; its current hosting is unverified.",
+      operationalServices:
+        "GitHub Actions builds and scans images; ECR stores images; SSM supports deployment and rollback workflows; CloudWatch and SNS provide monitoring and alerts; MongoDB backups are stored in S3 with integrity checks and isolated restore testing.",
+      limitations: [
+        "EKS is a historical deployment, not the current hosting architecture.",
+        "The linked main-branch CI run's EC2 deployment job was skipped; the live backend has not been matched to that source revision.",
+        "The customer storefront is confirmed live on Netlify; separate live hosting for the admin interface is unverified.",
+        "PayPal capture and webhook code is implemented, but a complete live PayPal lifecycle is not claimed as independently verified.",
+        "Test and deployment evidence does not establish commercial-scale production readiness.",
+      ],
+      evidence: [
+        { label: "Backend health", href: "https://api.novakart.xyz/health/ready" },
+        {
+          label: "CI/CD evidence",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/actions/runs/47873662295",
+        },
+        {
+          label: "Engineering case study",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/blob/main/docs/10-FINAL-STABILIZATION-REPORT.md",
+        },
+        {
+          label: "Infrastructure and security · PR #27",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/pull/27",
+        },
+        {
+          label: "Final backend CI validation · PR #28",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/pull/28",
+        },
+        {
+          label: "SonarCloud quality gate · PR #28",
+          href: "https://sonarcloud.io/dashboard?id=SravanKumarPolu_AppleOnlineStore2&pullRequest=28",
+        },
+        {
+          label: "Cross-browser header reliability · PR #29",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/pull/29",
+        },
+        {
+          label: "Implementation checkpoint",
+          href: "https://github.com/SravanKumarPolu/AppleOnlineStore/commit/dc2905ed5f133bde669380ef06760c3269d5e3be",
+        },
+      ],
+      note:
+        "The linked stabilization report is a dated engineering record, not a declaration of production readiness. Local test counts and GitHub Actions results are separate runs and are labelled separately.",
+    },
+  },
   "https://debiasdaily.com/": {
     description:
-      "A Next.js and TypeScript microlearning product that teaches one cognitive bias per day in about two minutes.",
-    tags: ["Next.js", "TypeScript", "PWA", "Tailwind"],
+      "A React microlearning product built with Vite that teaches one cognitive bias per day in about two minutes.",
+    tags: ["React", "Vite", "PWA"],
     status: "production",
+    category: "Independent Product",
     alt: "DebiasDaily cognitive bias learning application",
     github: "https://github.com/SravanKumarPolu/debias",
     details: {
@@ -85,21 +208,22 @@ const PROJECT_META: Record<
         "Privacy-first: no account, progress stays on-device",
       ],
       technicalDecisions: [
-        "Next.js + React with TypeScript end-to-end for SEO and a fast first paint",
+        "React app bundled with Vite, as indicated by the live site's production assets",
         "Local-first progress state — no accounts, so the privacy promise is structural, not a policy",
-        "Web Speech API for TTS instead of pre-rendered audio, keeping the bundle small for 83 entries",
+        "Web Speech API for TTS instead of pre-rendered audio",
         "Error boundaries around each section so one failing widget never blanks the page",
       ],
       challenges:
         "Keeping the daily rotation, streaks and review state consistent without a backend: all progression logic had to survive reloads and offline use on-device, which pushed most complexity into careful local state design and storage handling.",
       results:
-        "Shipped live on a custom domain (debiasdaily.com) with an 83-entry curriculum, installable offline PWA, TTS on every entry and consent-gated Google Analytics.",
+        "Shipped live on debiasdaily.com. Its public GitHub repository currently exposes a README only, with no package manifest; React and Vite are identified from the deployed app assets, while TypeScript and Tailwind are not claimed here.",
     },
   },
   "https://bloommind-tracker.netlify.app/": {
     description: "Wellness tracker (beta) — habits, mood, and progress in one dashboard.",
     tags: ["Next.js", "TypeScript", "Netlify"],
     status: "beta",
+    category: "Independent Product",
     details: {
       role: "Developer",
       problemSolved: "Tracks habits, mood, and progress in one dashboard.",
@@ -113,6 +237,7 @@ const PROJECT_META: Record<
     description: "E-commerce style storefront (beta) with cart and product flows.",
     tags: ["Next.js", "React", "Tailwind"],
     status: "beta",
+    category: "Independent Product",
     details: {
       role: "Developer",
       problemSolved: "Demonstrates e-commerce storefront flows — catalog and cart.",
@@ -126,6 +251,7 @@ const PROJECT_META: Record<
     description: "Time and focus companion app with a calm, product-style UI.",
     tags: ["Next.js", "TypeScript"],
     status: "beta",
+    category: "Independent Product",
     details: {
       role: "Developer",
       problemSolved: "Provides a calm companion for time and focus management.",
@@ -139,6 +265,7 @@ const PROJECT_META: Record<
     description: "Productivity companion (beta) for goals and lightweight tracking.",
     tags: ["Next.js", "React"],
     status: "beta",
+    category: "Independent Product",
     github: "https://github.com/SravanKumarPolu/Boostlly",
     details: {
       role: "Developer",
@@ -155,6 +282,7 @@ const PROJECT_META: Record<
       "Multi-role school management SaaS demo using sample data — admissions, attendance, fees, homework, timetables, communication and reports across five user roles.",
     tags: ["Next.js", "TypeScript", "Tailwind CSS", "Role-based access"],
     status: "client-demo",
+    category: "Client Demo",
     github: "https://github.com/SravanKumarPolu/Smart-Training-School-Management-demo",
     details: {
       role: "Full-stack build — requirements, architecture, UI, data model and deployment",
@@ -193,6 +321,7 @@ const PROJECT_META: Record<
       "Full-stack MERN e-commerce application — React/TypeScript storefront, Node.js/Express API and MongoDB, with retry-safe order processing.",
     tags: ["React", "TypeScript", "Node.js", "Express", "MongoDB", "Auth"],
     status: "client",
+    category: "Client Project",
     github: "https://github.com/SravanKumarPolu/E-commerce-MERN-",
     details: {
       role: "Solo full-stack developer — frontend, API, database and deployment",
@@ -226,6 +355,7 @@ const PROJECT_META: Record<
       "AirSense tells users not only what the air quality is, but how trustworthy the reading is and what they can practically do next.",
     tags: ["React Native", "Expo", "TypeScript", "REST APIs"],
     status: "mobile",
+    category: "Independent Mobile Project",
     details: {
       role: "Solo developer — product, data layer and mobile engineering",
       contribution:
@@ -346,6 +476,7 @@ function enrichProject(
     description: meta.description,
     tags: meta.tags,
     status: meta.status,
+    category: meta.category,
     alt: meta.alt,
     github: meta.github,
     details: meta.details,
@@ -382,6 +513,7 @@ export function getLearningProjects(): FlatProject[] {
 
 /** Flagship case studies — strongest full-stack, production, mobile and demo work, explicit order */
 const FLAGSHIP_ORDER = [
+  "https://novakart.xyz",
   "https://skr-e-commerce.netlify.app/",
   "https://debiasdaily.com/",
   "https://smart-training-school-management-de.vercel.app/",
@@ -397,21 +529,21 @@ export const portfolioStats = {
   projectCount: getAllProjects().length,
   productionCount: getProductionProjects().length,
   betaCount: getBetaProjects().length,
-  /** production + beta + client/demo products actually shipped and maintained */
-  shippedCount: 7,
-  /** full-stack builds: SKR E-Commerce (MERN) + School Management demo */
-  fullStackCount: 2,
+  /** Existing shipped/maintained count plus the independently built NovaCart flagship. */
+  shippedCount: 8,
+  /** SKR E-Commerce, School Management demo and NovaCart. */
+  fullStackCount: 3,
   technologyStacks: courses.length,
   yearsExperience: "3+",
 } as const;
 
 export const aboutContent = {
   badge: "About me",
-  headline: "Building products people actually use",
+  headline: "Full-stack engineering, from idea to reliable release",
   paragraphs: [
-    "I'm a frontend / full-stack developer building web products with React, Next.js and TypeScript — from interface to API to deployment on Vercel and Netlify.",
-    "My work spans freelance and contract client deliveries plus independent products — including SKR E-Commerce, a full-stack MERN build, and DebiasDaily, a live production Next.js app.",
-    "I care about clean component architecture, honest status labels, and shipping on time. I work best with defined scope, regular feedback, and clear outcomes.",
+    "I'm a Full-Stack Engineer focused on React, TypeScript, Node.js and end-to-end web product delivery. I build responsive interfaces, APIs, integrations, tests and cloud deployments.",
+    "Since 2022, I've delivered freelance and contract software and built independent products, including NovaCart, where my work covers reliable checkout, automated testing, CI/CD, cloud infrastructure and operational recovery.",
+    "I bring practical Cloud and DevOps experience from Docker, Kubernetes and Terraform project work, historical AWS EKS deployments, and NovaCart's current cost-controlled EC2 architecture. EKS is not currently running.",
   ],
   highlights: [
     { label: "Products shipped & maintained", value: String(portfolioStats.shippedCount) },
@@ -419,11 +551,11 @@ export const aboutContent = {
     { label: "Years building", value: portfolioStats.yearsExperience },
   ],
   practices: [
-    "GitHub Actions CI",
-    "Automated tests",
-    "Error boundaries",
-    "Accessibility-first UI",
-    "Prerendered SEO",
+    "CI/CD & regression testing",
+    "Checkout and payment reliability",
+    "Docker, AWS & infrastructure as code",
+    "Monitoring, backup & recovery",
+    "Accessible, responsive UI",
   ],
   location: "India · Remote-friendly",
 } as const;
@@ -431,10 +563,10 @@ export const aboutContent = {
 export const careerTimeline = [
   {
     period: "2023 – Present",
-    title: "Independent products",
+    title: "Independent engineering projects",
     org: "Personal projects",
     description:
-      "Designed, built, and shipped products including DebiasDaily, BloomMind Tracker, NexCartis, ChronoBloom, and Boostlly — from component architecture through deployment.",
+      "Built and maintained independent products including NovaCart, DebiasDaily, BloomMind Tracker, NexCartis, ChronoBloom, and Boostlly. NovaCart spans storefront, admin, API, testing, cloud deployment and operational recovery.",
   },
   {
     period: "2022 – Present",

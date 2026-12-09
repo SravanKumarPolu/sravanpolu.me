@@ -90,6 +90,11 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
         <h4 id={titleId} className="text-lg font-bold text-white mb-2">
           {project.title}
         </h4>
+        {project.category && (
+          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300/80 mb-2">
+            {project.category}
+          </p>
+        )}
         <p className="text-sm text-neutral-400 mb-4 flex-1 leading-relaxed">
           {project.description}
         </p>
@@ -151,7 +156,51 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.25 }}
               className="overflow-hidden"
+              role="region"
+              aria-labelledby={titleId}
             >
+              {project.details.metrics && (
+                <section
+                  className="mt-5 pt-5 border-t border-white/10"
+                  aria-label="Verified engineering metrics"
+                >
+                  <h5 className="text-sm font-bold text-white mb-3">
+                    Verified engineering metrics
+                    {project.details.metricsDate ? ` · ${project.details.metricsDate}` : ""}
+                  </h5>
+                  <div className="grid grid-cols-2 gap-3">
+                    {project.details.metrics.map((metric) => {
+                      const card = (
+                        <div
+                          title={metric.note}
+                          aria-label={`${metric.value}: ${metric.label}. ${metric.note}`}
+                          className="h-full rounded-xl border border-white/10 bg-white/5 p-3 sm:p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        >
+                          <p className="text-xl sm:text-2xl font-bold text-white">{metric.value}</p>
+                          <p className="mt-1 text-xs font-medium text-neutral-200">{metric.label}</p>
+                          <p className="mt-2 text-xs leading-relaxed text-neutral-400">
+                            {metric.note}
+                          </p>
+                        </div>
+                      );
+
+                      return metric.href ? (
+                        <a
+                          key={metric.label}
+                          href={metric.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                        >
+                          {card}
+                        </a>
+                      ) : (
+                        <div key={metric.label}>{card}</div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
               <dl className="mt-5 pt-5 border-t border-white/10 grid gap-4 sm:grid-cols-2">
                 {project.details.contribution ? (
                   <div className="sm:col-span-2">
@@ -182,10 +231,66 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project, index = 0, featured 
                   value={project.details.challenges}
                 />
                 <CaseStudyField label="Results" value={project.details.results} />
+                {project.details.architecture && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
+                      Current architecture
+                    </dt>
+                    <dd className="text-sm leading-relaxed text-neutral-200 font-mono break-words">
+                      {project.details.architecture}
+                    </dd>
+                  </div>
+                )}
+                {project.details.operationalServices && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
+                      Supporting operations
+                    </dt>
+                    <dd className="text-sm leading-relaxed text-neutral-300">
+                      {project.details.operationalServices}
+                    </dd>
+                  </div>
+                )}
+                {project.details.limitations && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
+                      Known limitations
+                    </dt>
+                    <dd>
+                      <ul className="space-y-1">
+                        {project.details.limitations.map((limitation) => (
+                          <li key={limitation} className="text-sm leading-relaxed text-neutral-300">
+                            {limitation}
+                          </li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                )}
+                {project.details.evidence && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-2">
+                      Engineering evidence
+                    </dt>
+                    <dd className="flex flex-wrap gap-x-4 gap-y-2">
+                      {project.details.evidence.map((item) => (
+                        <a
+                          key={item.label}
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sm font-medium text-cyan-300 underline underline-offset-2 decoration-cyan-500/40 hover:text-cyan-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-sm"
+                        >
+                          {item.label}
+                        </a>
+                      ))}
+                    </dd>
+                  </div>
+                )}
                 {project.details.note && (
                   <div className="sm:col-span-2">
                     <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1">
-                      Development status
+                      Scope and evidence notes
                     </dt>
                     <dd className="text-sm leading-relaxed text-neutral-300">
                       {project.details.note}
